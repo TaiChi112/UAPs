@@ -39,6 +39,18 @@ export function ResumeBuilderProvider({
           type: "data/hydrateSnapshot",
           payload: { snapshot },
         });
+      } catch (error) {
+        if (isMounted) {
+          dispatch({
+            type: "ui/showToast",
+            payload: {
+              message:
+                error instanceof Error
+                  ? error.message
+                  : "Failed to load workspace data.",
+            },
+          });
+        }
       } finally {
         if (isMounted) {
           setIsHydrated(true);

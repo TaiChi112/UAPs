@@ -9,12 +9,12 @@ import type {
   ResumeId,
   SavedResume,
   UpsertSavedResumeInput,
+  VaultAward,
+  VaultCertificate,
   VaultData,
+  VaultExperience,
   VaultProject,
   VaultSkill,
-  VaultExperience,
-  VaultCertificate,
-  VaultAward,
 } from "@uaps/shared/resume-builder";
 
 export type VaultBackendUserId = string;
@@ -24,6 +24,11 @@ export type VaultBackendSnapshot = Pick<
   "vault" | "savedResumes"
 >;
 
+export type ExportableResumeBundle = {
+  resume: SavedResume;
+  vault: VaultData;
+};
+
 export interface IVaultBackendRepository {
   loadSnapshot(userId: VaultBackendUserId): Promise<VaultBackendSnapshot>;
   loadVaultData(userId: VaultBackendUserId): Promise<VaultData>;
@@ -32,10 +37,21 @@ export interface IVaultBackendRepository {
     userId: VaultBackendUserId,
     resumeId: ResumeId,
   ): Promise<SavedResume | null>;
+  getExportableResume(
+    requesterUserId: VaultBackendUserId,
+    resumeId: ResumeId,
+  ): Promise<ExportableResumeBundle | null>;
   createSkill(
     userId: VaultBackendUserId,
     input: CreateSkillInput,
   ): Promise<VaultSkill>;
+  updateSkill(
+    userId: VaultBackendUserId,
+    skillId: string,
+    input: CreateSkillInput,
+  ): Promise<VaultSkill>;
+  deleteSkill(userId: VaultBackendUserId, skillId: string): Promise<boolean>;
+
   createProject(
     userId: VaultBackendUserId,
     input: NewProjectDraft,
@@ -87,20 +103,8 @@ export interface IVaultBackendRepository {
     awardId: string,
     input: NewAwardDraft,
   ): Promise<VaultAward>;
-  deleteAward(
-    userId: VaultBackendUserId,
-    awardId: string,
-  ): Promise<boolean>;
+  deleteAward(userId: VaultBackendUserId, awardId: string): Promise<boolean>;
 
-  updateSkill(
-    userId: VaultBackendUserId,
-    skillId: string,
-    input: CreateSkillInput,
-  ): Promise<VaultSkill>;
-  deleteSkill(
-    userId: VaultBackendUserId,
-    skillId: string,
-  ): Promise<boolean>;
   saveResume(
     userId: VaultBackendUserId,
     input: UpsertSavedResumeInput,
@@ -119,7 +123,7 @@ export interface IVaultBackendRepository {
     resumeId: ResumeId,
     status: FeatureResumeStatus,
   ): Promise<SavedResume | null>;
-  getPublicResumes(): Promise<any>;
+  getPublicResumes(): Promise<SavedResume[]>;
   updateResumeVisibility(
     userId: VaultBackendUserId,
     resumeId: ResumeId,

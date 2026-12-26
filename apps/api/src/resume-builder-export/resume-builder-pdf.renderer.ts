@@ -21,7 +21,6 @@ const COLORS = {
 } as const;
 
 const PAGE_WIDTH = 595.28;
-const MIN_PAGE_HEIGHT = 842;
 const MEASUREMENT_PAGE_HEIGHT = 12000;
 const PAGE_MARGIN = 48;
 const CARD_MARGIN = 24;
@@ -103,14 +102,6 @@ const writeMutedLine = (document: PdfDocumentInstance, content: string) => {
     .text(content, {
       lineGap: 2,
     });
-};
-
-const writeEmptyState = (document: PdfDocumentInstance, content: string) => {
-  document
-    .font("Helvetica-Oblique")
-    .fontSize(10)
-    .fillColor(COLORS.muted)
-    .text(content);
 };
 
 const writeBulletItem = (document: PdfDocumentInstance, content: string) => {
@@ -322,7 +313,10 @@ const renderContent = (
 
   writeHeader(document, payload);
   writeSummarySection(document, payload);
-  const sectionOrder = payload.sectionOrder || ["skills", "projects", "experience", "certificates", "awards"];
+  const sectionOrder =
+    payload.sectionOrder && payload.sectionOrder.length > 0
+      ? payload.sectionOrder
+      : ["skills", "projects", "experience", "certificates", "awards"];
 
   for (const section of sectionOrder) {
     switch (section) {

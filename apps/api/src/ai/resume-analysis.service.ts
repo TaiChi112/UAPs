@@ -139,6 +139,8 @@ const normalizeMissingSkills = (
 const clampMatchScore = (matchScore: number) =>
   Math.min(100, Math.max(0, Math.round(matchScore)));
 
+export const AI_REQUEST_TIMEOUT_MS = 20_000;
+
 const buildPromptInput = (request: AnalyzeJobDescriptionRequest) => ({
   instructions: {
     selectOnlyFromVault: true,
@@ -158,8 +160,8 @@ const buildPromptInput = (request: AnalyzeJobDescriptionRequest) => ({
     selectedAwards: request.currentConfig.selectedAwards.map(String),
     sectionOrder: request.currentConfig.sectionOrder,
   },
+  // Strip basicInfo PII (name, email, phone, linkedin) before sending to external LLM.
   vault: {
-    basicInfo: request.vault.basicInfo,
     skills: request.vault.skills.map((skill) => ({
       id: String(skill.id),
       name: skill.name,
@@ -259,6 +261,7 @@ const generateGoogleAnalysisObject: ResumeAnalysisObjectGenerator = async ({
     system: systemPrompt,
     prompt,
     temperature: 0.2,
+    abortSignal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
     output: Output.object({
       schema: generatedAnalyzeJobDescriptionResultSchema,
       name: "ResumeBuilderAnalysisResult",

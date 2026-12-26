@@ -4,6 +4,9 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000/v1";
+const SHOW_DEV_BYPASS =
+  process.env.NODE_ENV !== "production" &&
+  process.env.NEXT_PUBLIC_SINGLE_PLAYER_MODE === "true";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -29,6 +32,9 @@ function LoginForm() {
   };
 
   const handleDevBypass = async () => {
+    if (!SHOW_DEV_BYPASS) {
+      return;
+    }
     setIsBypassing(true);
     setError(null);
     try {
@@ -165,72 +171,42 @@ function LoginForm() {
               Active
             </span>
           </button>
+        </div>
 
-          {/* Facebook Button */}
-          <button
-            onClick={() => handleOAuthLogin("facebook")}
-            className="group flex w-full items-center justify-between rounded-2xl bg-[#1877F2] px-5 py-3.5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#166FE5] hover:shadow-blue-500/25 active:translate-y-0 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c4.56-.93 8-4.96 8-9.75z"/>
-              </svg>
-              <span>Continue with Facebook</span>
+        {SHOW_DEV_BYPASS && (
+          <>
+            {/* Divider */}
+            <div className="relative my-6 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-200"></div>
+              </div>
+              <span className="relative bg-[#faf8f5] px-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+                Local Development
+              </span>
             </div>
-            <span className="text-[10px] uppercase tracking-wider text-white/50">
-              Mock
-            </span>
-          </button>
 
-          {/* Instagram Button */}
-          <button
-            onClick={() => handleOAuthLogin("instagram")}
-            className="group flex w-full items-center justify-between rounded-2xl bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] px-5 py-3.5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-pink-500/25 active:translate-y-0 cursor-pointer"
-          >
-            <div className="flex items-center gap-3">
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-              </svg>
-              <span>Continue with Instagram</span>
+            {/* Dev Bypass Section */}
+            <div className="flex flex-col items-center">
+              <button
+                disabled={isBypassing}
+                onClick={handleDevBypass}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-extrabold text-amber-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-100 hover:text-amber-800 hover:shadow active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isBypassing ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-amber-600 border-t-transparent"></div>
+                ) : (
+                  <svg className="h-4 w-4 fill-amber-500 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                  </svg>
+                )}
+                <span>{isBypassing ? "Bypassing..." : "Dev Bypass Login"}</span>
+              </button>
+              <span className="mt-2 text-[10px] text-slate-400">
+                Instantly log in as developer Maya Chen
+              </span>
             </div>
-            <span className="text-[10px] uppercase tracking-wider text-white/60">
-              Mock
-            </span>
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="relative my-6 flex items-center justify-center">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200"></div>
-          </div>
-          <span className="relative bg-[#faf8f5] px-4 text-xs font-bold uppercase tracking-widest text-slate-400">
-            Local Development
-          </span>
-        </div>
-
-        {/* Dev Bypass Section */}
-        <div className="flex flex-col items-center">
-          <button
-            disabled={isBypassing}
-            onClick={handleDevBypass}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-extrabold text-amber-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-100 hover:text-amber-800 hover:shadow active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {isBypassing ? (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-amber-600 border-t-transparent"></div>
-            ) : (
-              <svg className="h-4 w-4 fill-amber-500 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-              </svg>
-            )}
-            <span>{isBypassing ? "Bypassing..." : "Dev Bypass Login"}</span>
-          </button>
-          <span className="mt-2 text-[10px] text-slate-400">
-            Instantly log in as developer Maya Chen
-          </span>
-        </div>
+          </>
+        )}
 
       </div>
     </div>

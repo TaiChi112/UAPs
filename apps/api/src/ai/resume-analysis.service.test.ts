@@ -119,4 +119,40 @@ describe("createResumeAnalysisService", () => {
       },
     });
   });
+
+  it("strips basicInfo PII before sending prompt to the LLM provider", async () => {
+    let capturedPrompt = "";
+    const request = createRequestFixture();
+
+    const service = createResumeAnalysisService({
+      generateAnalysisObject: async ({ prompt }) => {
+        capturedPrompt = prompt;
+        return {
+          suggestedConfig: {
+            targetRole: "Data Engineer",
+            targetCompany: "",
+            summary: "Grounded summary.",
+            selectedSkills: ["s1"],
+            selectedProjects: ["p2"],
+            selectedExperience: ["e1"],
+            selectedCerts: [],
+            selectedAwards: [],
+          },
+          feedback: {
+            matchScore: 80,
+            missingSkills: ["Go"],
+          },
+        };
+      },
+    });
+
+    await service.analyzeJobDescription(request);
+
+    expect(capturedPrompt).not.toContain("basicInfo");
+    expect(capturedPrompt).not.toContain(request.vault.basicInfo.name);
+    expect(capturedPrompt).not.toContain(request.vault.basicInfo.email);
+    expect(capturedPrompt).not.toContain(request.vault.basicInfo.phone);
+    expect(capturedPrompt).not.toContain(request.vault.basicInfo.linkedin);
+    expect(capturedPrompt).toContain("Customer Churn Prediction");
+  });
 });

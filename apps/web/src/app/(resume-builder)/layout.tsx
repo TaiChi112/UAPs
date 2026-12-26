@@ -13,8 +13,17 @@ function HeaderContent() {
 
   const handleLogout = async (e: React.MouseEvent) => {
     e.preventDefault();
-    await logout();
-    window.location.href = "/";
+    try {
+      await Promise.allSettled([
+        fetch("/auth/logout", {
+          method: "POST",
+          credentials: "include",
+        }),
+        logout(),
+      ]);
+    } finally {
+      window.location.href = "/";
+    }
   };
 
   return (

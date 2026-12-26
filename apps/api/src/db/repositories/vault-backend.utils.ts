@@ -8,7 +8,6 @@ import {
   type BasicInfo,
   type FeatureResumeStatus,
   type PersistedResumeStatus,
-  type ResumeConfig,
   type SavedResume,
   type VaultData,
 } from "@uaps/shared/resume-builder";
@@ -35,6 +34,14 @@ export type ResumeRecordShape = {
   sectionOrder?: string[];
 } & ResumeCompositionIds;
 
+export const DEFAULT_SECTION_ORDER = [
+  "skills",
+  "projects",
+  "experience",
+  "certificates",
+  "awards",
+];
+
 const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "UTC",
@@ -51,6 +58,17 @@ const fullDateFormatter = new Intl.DateTimeFormat("en-GB", {
 const asDate = (value: Date | string) =>
   value instanceof Date ? value : new Date(value);
 
+export const parseSafeDate = (
+  dateStr: string | null | undefined,
+): Date | null => {
+  if (!dateStr) {
+    return null;
+  }
+
+  const parsed = new Date(dateStr);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
 export const formatResumeDate = (value: Date | string) =>
   fullDateFormatter.format(asDate(value));
 
@@ -62,8 +80,12 @@ export const formatDuration = (
     return "";
   }
 
-  const startLabel = startDate ? monthYearFormatter.format(asDate(startDate)) : "";
-  const endLabel = endDate ? monthYearFormatter.format(asDate(endDate)) : "Present";
+  const startLabel = startDate
+    ? monthYearFormatter.format(asDate(startDate))
+    : "";
+  const endLabel = endDate
+    ? monthYearFormatter.format(asDate(endDate))
+    : "Present";
 
   if (!startLabel) {
     return endLabel;
@@ -136,7 +158,10 @@ export const toSavedResume = ({
       asCertificateId(certificateId),
     ),
     selectedAwards: awardIds.map((awardId) => asAwardId(awardId)),
-    sectionOrder: sectionOrder || ["skills", "projects", "experience", "certificates", "awards"],
+    sectionOrder:
+      sectionOrder && sectionOrder.length > 0
+        ? sectionOrder
+        : [...DEFAULT_SECTION_ORDER],
   },
 });
 
@@ -148,20 +173,9 @@ export const emptyVaultCollections = (): Pick<
   certificates: [],
 });
 
-export const sanitizeIds = (ids: readonly string[]) =>
-  [...new Set(ids.filter((id) => id.trim().length > 0))];
-
-export const createEmptyResumeConfig = (): ResumeConfig => ({
-  targetRole: "",
-  targetCompany: "",
-  summary: "",
-  selectedSkills: [],
-  selectedProjects: [],
-  selectedExperience: [],
-  selectedCerts: [],
-  selectedAwards: [],
-  sectionOrder: ["skills", "projects", "experience", "certificates", "awards"],
-});
+export const sanitizeIds = (ids: readonly string[]) => [
+  ...new Set(ids.filter((id) => id.trim().length > 0)),
+];
 
 export const toBasicInfo = (input: {
   email: string | null | undefined;

@@ -51,7 +51,7 @@ export function ResumePreviewModal({
               className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed text-white font-medium rounded-lg text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
             >
               <FileDown className="w-4 h-4" />{" "}
-              {isDownloadingPdf ? "Downloading..." : "Download PDF"}
+              {isDownloadingPdf ? "Downloading PDF..." : "Download PDF"}
             </button>
             <button
               onClick={onClose}

@@ -46,9 +46,11 @@ CREATE TABLE projects (
     user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     description TEXT,
-    repo_url VARCHAR(255),
+    project_url VARCHAR(255),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     status VARCHAR(50) NOT NULL DEFAULT 'Completed',
+    start_date DATE,
+    end_date DATE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT project_status_check CHECK (status IN ('In Progress', 'Completed', 'On Hold'))
@@ -104,6 +106,7 @@ CREATE TABLE resumes (
     phone VARCHAR(50),
     linkedin_url VARCHAR(255),
     portfolio_url VARCHAR(255),
+    section_order TEXT[] NOT NULL DEFAULT ARRAY['skills', 'projects', 'experience', 'certificates', 'awards']::TEXT[],
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT resume_status_check CHECK (status IN ('Draft', 'Published', 'Archived')),
@@ -120,7 +123,6 @@ CREATE TABLE resume_basics (
     location VARCHAR(255),
     linkedin_url VARCHAR(255),
     portfolio_url VARCHAR(255),
-    github_url VARCHAR(255),
     summary TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

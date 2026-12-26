@@ -1,7 +1,8 @@
-export { dbEnv } from "./config";
-export type { DbStrategy } from "./config";
-export { prisma } from "./prisma";
+export { dbEnv, getDbEnv } from "./config";
+export type { DbEnvConfig } from "./config";
+export { disconnectPrisma, getPrisma, prisma } from "./prisma";
 export {
+  checkDbReady,
   endPgPool,
   getPgPool,
   query,
@@ -14,8 +15,9 @@ export {
   vaultBackendRepository,
 } from "./repositories/db-factory";
 export { OrmVaultRepository } from "./repositories/orm-vault.repository";
-export { RawVaultRepository } from "./repositories/raw-vault.repository";
+export { RepositoryNotFoundError } from "./repositories/repository-errors";
 export type {
+  ExportableResumeBundle,
   IVaultBackendRepository,
   VaultBackendSnapshot,
   VaultBackendUserId,

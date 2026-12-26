@@ -39,7 +39,7 @@ export default function ResumeBuilderAiPage() {
           )
         : null;
 
-    await actions.saveResume({
+    const saved = await actions.saveResume({
       resumeId: existingResume?.id,
       title: buildResumeTitle(
         state.editor.resumeConfig,
@@ -49,6 +49,10 @@ export default function ResumeBuilderAiPage() {
       status: existingResume?.status ?? "Draft",
       config: state.editor.resumeConfig,
     });
+
+    if (!saved) {
+      return;
+    }
 
     dispatch({
       type: "ui/showToast",
@@ -93,7 +97,10 @@ export default function ResumeBuilderAiPage() {
         await actions.analyzeJobDescription(state.ai.jobDescription);
       }}
       onFixMissingSkill={async (skill) => {
-        await actions.fixMissingSkill(skill);
+        const added = await actions.fixMissingSkill(skill);
+        if (!added) {
+          return;
+        }
         dispatch({
           type: "ui/showToast",
           payload: { message: `Added ${skill} to your Vault!` },

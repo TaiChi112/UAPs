@@ -1,18 +1,19 @@
 import { Pool } from "pg";
 import type { PoolClient, QueryResult, QueryResultRow } from "pg";
 
-import { dbEnv } from "./config";
+import { getDbEnv } from "./config";
 
 export type SqlParameters = readonly unknown[];
 
 let sharedPool: Pool | null = null;
 
 const createPool = () => {
+  const env = getDbEnv();
   const pool = new Pool({
-    connectionString: dbEnv.databaseUrl,
-    max: dbEnv.pgPoolMax,
-    connectionTimeoutMillis: dbEnv.pgPoolConnectionTimeoutMs,
-    idleTimeoutMillis: dbEnv.pgPoolIdleTimeoutMs,
+    connectionString: env.databaseUrl,
+    max: env.pgPoolMax,
+    connectionTimeoutMillis: env.pgPoolConnectionTimeoutMs,
+    idleTimeoutMillis: env.pgPoolIdleTimeoutMs,
   });
 
   pool.on("error", (error) => {
@@ -35,6 +36,15 @@ export const query = async <TRow extends QueryResultRow>(
   values: SqlParameters = [],
 ): Promise<QueryResult<TRow>> => {
   return getPgPool().query<TRow>(text, [...values]);
+};
+
+export const checkDbReady = async (): Promise<boolean> => {
+  try {
+    await query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 export const withClient = async <TValue>(

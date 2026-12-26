@@ -50,7 +50,7 @@ const createPayloadFixture = (): ResumeBuilderExportPayload => ({
       desc: "Built an AI-driven healthcare app.",
     },
   ],
-  sectionOrder: [],
+  sectionOrder: ["skills", "projects", "experience", "certificates", "awards"],
 });
 
 describe("renderResumeBuilderPdf", () => {
@@ -62,6 +62,16 @@ describe("renderResumeBuilderPdf", () => {
     expect(pdfBytes.byteLength).toBeGreaterThan(1024);
     expect(pdfText).toContain("<544543484e4943414c20534b494c4c53>");
     expect(pdfText).toContain("/Count 1");
+  });
+
+  it("falls back to default section order when sectionOrder is empty", async () => {
+    const pdfBytes = await renderResumeBuilderPdf({
+      ...createPayloadFixture(),
+      sectionOrder: [],
+    });
+    const pdfText = Buffer.from(pdfBytes).toString("latin1");
+
+    expect(pdfText).toContain("<544543484e4943414c20534b494c4c53>");
   });
 
   it("skips empty certificate and award sections entirely", async () => {

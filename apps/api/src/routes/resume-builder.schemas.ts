@@ -11,16 +11,18 @@ import {
   asSkillId,
   type CreateSkillInput,
   type FeatureResumeStatus,
+  type NewAwardDraft,
+  type NewCertificateDraft,
+  type NewExperienceDraft,
   type NewProjectDraft,
   type ResumeConfig,
   type ResumeId,
+  type SavedResume,
   type UpsertSavedResumeInput,
-  type NewExperienceDraft,
-  type NewCertificateDraft,
-  type NewAwardDraft,
 } from "@uaps/shared/resume-builder";
 
 const brandedIdSchema = z.string().min(1).max(100);
+const uuidSchema = z.string().uuid();
 
 const resumeConfigSchema = z
   .object({
@@ -32,7 +34,9 @@ const resumeConfigSchema = z
     selectedExperience: z.array(brandedIdSchema).default([]),
     selectedCerts: z.array(brandedIdSchema).default([]),
     selectedAwards: z.array(brandedIdSchema).default([]),
-    sectionOrder: z.array(z.string()).default(["skills", "projects", "experience", "certificates", "awards"]),
+    sectionOrder: z
+      .array(z.string())
+      .default(["skills", "projects", "experience", "certificates", "awards"]),
   })
   .transform(
     (value): ResumeConfig => ({
@@ -174,33 +178,39 @@ export const newExperienceDraftSchema = z
     endDate: z.string().max(255).optional().default(""),
     responsibilities: z.string().min(1).max(5000),
   })
-  .transform((value): NewExperienceDraft => ({
-    company: value.company.trim(),
-    role: value.role.trim(),
-    startDate: value.startDate.trim(),
-    endDate: value.endDate.trim(),
-    responsibilities: value.responsibilities.trim(),
-  }));
+  .transform(
+    (value): NewExperienceDraft => ({
+      company: value.company.trim(),
+      role: value.role.trim(),
+      startDate: value.startDate.trim(),
+      endDate: value.endDate.trim(),
+      responsibilities: value.responsibilities.trim(),
+    }),
+  );
 
 export const newCertificateDraftSchema = z
   .object({
     name: z.string().min(1).max(255),
     year: z.string().max(255).optional().default(""),
   })
-  .transform((value): NewCertificateDraft => ({
-    name: value.name.trim(),
-    year: value.year.trim(),
-  }));
+  .transform(
+    (value): NewCertificateDraft => ({
+      name: value.name.trim(),
+      year: value.year.trim(),
+    }),
+  );
 
 export const newAwardDraftSchema = z
   .object({
     name: z.string().min(1).max(255),
     desc: z.string().min(1).max(5000),
   })
-  .transform((value): NewAwardDraft => ({
-    name: value.name.trim(),
-    desc: value.desc.trim(),
-  }));
+  .transform(
+    (value): NewAwardDraft => ({
+      name: value.name.trim(),
+      desc: value.desc.trim(),
+    }),
+  );
 
 export const upsertSavedResumeBodySchema = z
   .object({
@@ -220,13 +230,33 @@ export const upsertSavedResumeBodySchema = z
 
 export const resumeIdParamSchema = z
   .object({
-    resumeId: brandedIdSchema,
+    resumeId: uuidSchema,
   })
   .transform(
     (value): { resumeId: ResumeId } => ({
       resumeId: asResumeId(value.resumeId),
     }),
   );
+
+export const skillIdParamSchema = z.object({
+  skillId: uuidSchema,
+});
+
+export const projectIdParamSchema = z.object({
+  projectId: uuidSchema,
+});
+
+export const experienceIdParamSchema = z.object({
+  experienceId: uuidSchema,
+});
+
+export const certificateIdParamSchema = z.object({
+  certificateId: uuidSchema,
+});
+
+export const awardIdParamSchema = z.object({
+  awardId: uuidSchema,
+});
 
 export const duplicateResumeBodySchema = z.object({
   duplicatedAt: z.string().min(1).max(100),
@@ -259,18 +289,24 @@ export const analyzeJobDescriptionRequestSchema = z
   );
 
 export const previewExportRequestSchema = z.object({
-  resume: z.object({
-    id: brandedIdSchema,
-    title: z.string().min(1).max(255),
-    date: z.string().min(1).max(100),
-    status: z.enum(FEATURE_RESUME_STATUS_VALUES),
-    config: resumeConfigSchema,
-  }).transform(value => ({
-    id: asResumeId(value.id),
-    title: value.title,
-    date: value.date,
-    status: value.status,
-    config: value.config
-  })),
+  resume: z
+    .object({
+      id: brandedIdSchema,
+      title: z.string().min(1).max(255),
+      date: z.string().min(1).max(100),
+      status: z.enum(FEATURE_RESUME_STATUS_VALUES),
+      visibility: z.enum(["public", "private"]).optional().default("private"),
+      config: resumeConfigSchema,
+    })
+    .transform(
+      (value): SavedResume => ({
+        id: asResumeId(value.id),
+        title: value.title.trim(),
+        date: value.date.trim(),
+        status: value.status,
+        visibility: value.visibility,
+        config: value.config,
+      }),
+    ),
   vault: vaultDataSchema,
 });

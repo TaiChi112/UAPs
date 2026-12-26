@@ -4,15 +4,9 @@ import { prisma } from "./db/prisma";
 
 const textEncoder = new TextEncoder();
 
-const JWT_SECRET = process.env.JWT_SECRET ?? "change-this-secret-in-production";
-const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME ?? "uaps_session";
-const webAppUrl = process.env.WEB_APP_URL ?? "http://localhost:3000";
-const SINGLE_PLAYER_MODE =
-  process.env.SINGLE_PLAYER_MODE === "true" ||
-  (process.env.SINGLE_PLAYER_MODE !== "false" &&
-    process.env.NODE_ENV !== "production");
-
-const jwtSecret = textEncoder.encode(JWT_SECRET);
+export const DEFAULT_DEV_JWT_SECRET = "change-this-secret-in-production";
+const DEFAULT_WEB_APP_URL = "http://localhost:3000";
+const DEFAULT_SESSION_COOKIE_NAME = "uaps_session";
 
 declare global {
   var __uapsLocalDevSession__: SessionPayload | undefined;
@@ -40,9 +34,72 @@ const LOCAL_DEV_USER = {
   avatarUrl: "https://avatars.githubusercontent.com/u/1001001?v=4",
 } as const;
 
-export const getWebAppUrl = () => webAppUrl;
-export const getSessionCookieName = () => SESSION_COOKIE_NAME;
-export const isSinglePlayerMode = () => SINGLE_PLAYER_MODE;
+export const assertAuthConfig = (
+  env: NodeJS.ProcessEnv = process.env,
+): string => {
+  const configuredSecret = env.JWT_SECRET?.trim();
+
+  if (env.NODE_ENV === "production") {
+    if (!configuredSecret || configuredSecret === DEFAULT_DEV_JWT_SECRET) {
+      throw new Error(
+        "FATAL: JWT_SECRET must be set to a strong non-default secret in production.",
+      );
+    }
+    return configuredSecret;
+  }
+
+  return configuredSecret || DEFAULT_DEV_JWT_SECRET;
+};
+
+// Fail closed on startup if production JWT_SECRET is missing or default.
+assertAuthConfig();
+
+const getJwtSecretKey = (env: NodeJS.ProcessEnv = process.env): Uint8Array =>
+  textEncoder.encode(assertAuthConfig(env));
+
+export const getWebAppUrl = (env: NodeJS.ProcessEnv = process.env): string =>
+  env.WEB_APP_URL ?? DEFAULT_WEB_APP_URL;
+
+export const getSessionCookieName = (
+  env: NodeJS.ProcessEnv = process.env,
+): string => env.SESSION_COOKIE_NAME ?? DEFAULT_SESSION_COOKIE_NAME;
+
+export const isSinglePlayerMode = (
+  env: NodeJS.ProcessEnv = process.env,
+): boolean =>
+  env.NODE_ENV !== "production" && env.SINGLE_PLAYER_MODE === "true";
+
+export const isDevBypassAllowed = (
+  env: NodeJS.ProcessEnv = process.env,
+): boolean =>
+  env.NODE_ENV !== "production" && env.SINGLE_PLAYER_MODE === "true";
+
+export const getReturnToUrl = (
+  value?: string,
+  baseWebAppUrl: string = getWebAppUrl(),
+): string => {
+  const allowedUrl = new URL(baseWebAppUrl);
+  const fallback = `${allowedUrl.origin}/`;
+
+  if (!value) {
+    return fallback;
+  }
+
+  try {
+    const isSafeRelativePath = value.startsWith("/") && !value.startsWith("//");
+    const targetUrl = isSafeRelativePath
+      ? new URL(value, allowedUrl.origin)
+      : new URL(value);
+
+    if (targetUrl.origin !== allowedUrl.origin) {
+      return fallback;
+    }
+
+    return targetUrl.toString();
+  } catch {
+    return fallback;
+  }
+};
 
 export const parseCookies = (cookieHeader?: string) => {
   if (!cookieHeader) {
@@ -55,7 +112,11 @@ export const parseCookies = (cookieHeader?: string) => {
       return acc;
     }
 
-    acc[rawKey] = decodeURIComponent(rawValue.join("="));
+    try {
+      acc[rawKey] = decodeURIComponent(rawValue.join("="));
+    } catch {
+      acc[rawKey] = rawValue.join("=");
+    }
     return acc;
   }, {});
 };
@@ -66,7 +127,7 @@ export const createSessionToken = async (payload: SessionPayload) => {
     .setSubject(payload.sub)
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(jwtSecret);
+    .sign(getJwtSecretKey());
 };
 
 export const verifySessionToken = async (token?: string) => {
@@ -75,16 +136,24 @@ export const verifySessionToken = async (token?: string) => {
   }
 
   try {
-    const { payload } = await jwtVerify(token, jwtSecret);
+    const { payload } = await jwtVerify(token, getJwtSecretKey());
     return payload as SessionPayload;
   } catch {
     return null;
   }
 };
 
+export const clearLocalDevSessionCache = () => {
+  globalThis.__uapsLocalDevSession__ = undefined;
+};
+
 export const getLocalDevSession = async (): Promise<SessionPayload> => {
-  if (!SINGLE_PLAYER_MODE) {
+  if (!isSinglePlayerMode()) {
     throw new Error("Single-player mode is disabled");
+  }
+
+  if (globalThis.__uapsLocalDevSession__) {
+    return globalThis.__uapsLocalDevSession__;
   }
 
   const user = await prisma.user.upsert({
@@ -116,6 +185,7 @@ export const getLocalDevSession = async (): Promise<SessionPayload> => {
     githubLogin: user.githubLogin ?? LOCAL_DEV_USER.githubLogin,
   };
 
+  globalThis.__uapsLocalDevSession__ = session;
   return session;
 };
 
@@ -124,7 +194,7 @@ export const createOauthState = async (payload: StatePayload) => {
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuedAt()
     .setExpirationTime("10m")
-    .sign(jwtSecret);
+    .sign(getJwtSecretKey());
 };
 
 export const verifyOauthState = async (token?: string) => {
@@ -133,7 +203,7 @@ export const verifyOauthState = async (token?: string) => {
   }
 
   try {
-    const { payload } = await jwtVerify(token, jwtSecret);
+    const { payload } = await jwtVerify(token, getJwtSecretKey());
     return payload as StatePayload;
   } catch {
     return null;
@@ -141,11 +211,13 @@ export const verifyOauthState = async (token?: string) => {
 };
 
 export const makeSessionCookie = (token: string) => {
-  const isSecure = webAppUrl.startsWith("https://");
-  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; ${isSecure ? "SameSite=None; Secure;" : "SameSite=Lax;"} Max-Age=604800`;
+  const cookieName = getSessionCookieName();
+  const isSecure = getWebAppUrl().startsWith("https://");
+  return `${cookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; ${isSecure ? "SameSite=None; Secure;" : "SameSite=Lax;"} Max-Age=604800`;
 };
 
 export const makeExpiredSessionCookie = () => {
-  const isSecure = webAppUrl.startsWith("https://");
-  return `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; ${isSecure ? "SameSite=None; Secure;" : "SameSite=Lax;"} Max-Age=0`;
+  const cookieName = getSessionCookieName();
+  const isSecure = getWebAppUrl().startsWith("https://");
+  return `${cookieName}=; Path=/; HttpOnly; ${isSecure ? "SameSite=None; Secure;" : "SameSite=Lax;"} Max-Age=0`;
 };
